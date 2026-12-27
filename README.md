@@ -114,6 +114,18 @@ Tables: `players`, `rooms`, `room_teams`, `room_players`, `bids`
   `npm audit`; with the override, `npm audit` reports **0 vulnerabilities**.
   Do **not** run `npm audit fix --force` — npm's suggested fix downgrades
   `drizzle-kit` to 0.18.x, which would break the migration workflow.
+- `allowScripts` in `package.json` explicitly **denies** `esbuild`'s
+  postinstall (`"esbuild": false`, recorded via
+  `npm install-scripts deny esbuild`). npm 11.19+/12 warns about — and
+  npm 12 blocks — dependency install scripts not covered by
+  `allowScripts`. esbuild's script only validates/copies the platform
+  binary that already ships in the `@esbuild/<platform>` optional
+  dependency, and both esbuild copies in this tree (0.25.12 via
+  drizzle-kit, 0.28.2 via tsx) verified working (CLI, JS API,
+  `drizzle-kit generate/migrate`) with the script blocked — so it is
+  denied rather than approved, keeping install-time code execution at
+  zero. If a future dependency genuinely needs its install script,
+  approve just that package with `npm install-scripts approve <pkg>`.
 - Remaining install-time deprecation notices are expected and cosmetic:
   the latest stable `drizzle-kit` (0.31.x) still depends on the deprecated
   `@esbuild-kit/*` loader packages, and ESLint 9.x is end-of-life
