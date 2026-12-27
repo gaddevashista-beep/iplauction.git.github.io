@@ -83,9 +83,16 @@ Tables: `players`, `rooms`, `room_teams`, `room_players`, `bids`
 
 ## Deploying on Vercel
 
-1. Import this repository in Vercel (root directory = repo root).
-   Framework preset: **Next.js** (auto-detected; see `vercel.json`).
-   Install command `npm install`, build command `npm run build`.
+1. Import this repository in Vercel with **Root Directory = `./`**
+   (the repository root — this is what fixes Vercel's
+   "Couldn't find any `pages` or `app` directory" error; the Next.js
+   App Router code lives in `src/app/` under the root).
+   Framework preset: **Next.js**. Leave the dashboard's install/build
+   command overrides **off** — `vercel.json` sets them:
+   `env -u npm_config_cache_dir … npm ci` and `… npm run build`.
+   (The `env -u` only silences npm 11's harmless
+   `Unknown env config "cache-dir"` warning caused by a variable
+   Vercel's own build image injects; it changes nothing else.)
 2. Add the environment variable **`DATABASE_URL`** (Settings → Environment
    Variables) for Production (and Preview if you want preview rooms to work,
    pointing at a preview/dev database — never share the production DB with
@@ -98,3 +105,18 @@ Tables: `players`, `rooms`, `room_teams`, `room_players`, `bids`
 
 > Preview deployments without `DATABASE_URL` still build and render the
 > static pages; room/bid APIs return a clear 500 until the variable is set.
+
+## Dependency notes
+
+- `package.json` → `overrides` pins the `esbuild` nested under
+  `@esbuild-kit/core-utils` (a `drizzle-kit` dependency) to `^0.25.12`.
+  The transitive copy it otherwise installs (0.18.x) is flagged by
+  `npm audit`; with the override, `npm audit` reports **0 vulnerabilities**.
+  Do **not** run `npm audit fix --force` — npm's suggested fix downgrades
+  `drizzle-kit` to 0.18.x, which would break the migration workflow.
+- Remaining install-time deprecation notices are expected and cosmetic:
+  the latest stable `drizzle-kit` (0.31.x) still depends on the deprecated
+  `@esbuild-kit/*` loader packages, and ESLint 9.x is end-of-life
+  (`eslint-config-next@16.4.6`'s plugins peer-support ESLint ≤ 9, so
+  ESLint is pinned to the latest 9.x maintenance release, 9.39.5).
+  Neither affects the production build or runtime.
