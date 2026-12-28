@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { RoomSnapshot } from "@/lib/auction";
 import { TeamPicker, type TeamAvailability } from "@/components/TeamPicker";
 import { TeamBadge } from "@/components/TeamBadge";
@@ -19,14 +19,13 @@ export function Lobby({
   setName: (v: string) => void;
   refresh: () => Promise<void>;
 }) {
-  const [selected, setSelected] = useState<string | null>(snap.yourTeam);
+  // The user's explicit pick; falls back to the franchise the server says
+  // they already own. Derived during render (no effect-sync needed).
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? snap.yourTeam;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
-
-  useEffect(() => {
-    if (snap.yourTeam && !selected) setSelected(snap.yourTeam);
-  }, [snap.yourTeam, selected]);
 
   const availability: TeamAvailability = Object.fromEntries(
     snap.teams.map((t) => [t.code, { takenBy: t.isAi ? null : t.participantName ?? "Taken", isYou: t.isYou }]),
@@ -120,7 +119,7 @@ export function Lobby({
               />
             </div>
             <div className="mt-5">
-              <TeamPicker value={selected} onChange={setSelected} availability={availability} />
+              <TeamPicker value={selected} onChange={setPicked} availability={availability} />
             </div>
             {error && <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm text-rose-200">{error}</p>}
             <div className="mt-5 flex flex-wrap gap-3">
